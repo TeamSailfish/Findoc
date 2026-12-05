@@ -1,5 +1,7 @@
 # Findoc – Chỉ dẫn khám bệnh trong bệnh viện
 
+Trải nghiệm tại: https://findoc-one.vercel.app/
+
 Findoc giúp người bệnh không bị lạc trong bệnh viện. Mỗi người có một **lộ trình khám cá nhân** trên điện thoại, chỉ cần quét mã QR, không phải cài app. Lộ trình cho biết phải làm gì tiếp theo và đường đi tới đó, từng chặng một.
 
 ## Tính năng MVP
