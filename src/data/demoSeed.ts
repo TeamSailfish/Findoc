@@ -1,4 +1,4 @@
-import type { DirIcon, Hospital, JourneyTemplate, PathEdge, Place, PlaceKind, Service, ServiceCategory, Visit } from '../lib/types'
+import type { DirIcon, Hospital, JourneyTemplate, OrderingRule, PathEdge, Place, PlaceKind, Service, ServiceCategory, Visit } from '../lib/types'
 
 /** Bệnh viện mẫu cho chế độ Demo. Bệnh viện thật nhập dữ liệu trong trang quản trị. */
 export const DEMO_HOSPITAL_ID = 'demo-hospital'
@@ -10,6 +10,7 @@ export interface DemoDb {
   paths: PathEdge[]
   services: Service[]
   templates: JourneyTemplate[]
+  rules: OrderingRule[]
   visits: Visit[]
   members: { hospital_id: string; user_id: string; email: string; role: 'admin' | 'staff' }[]
 }
@@ -58,8 +59,31 @@ function path(
   }
 }
 
-function service(id: string, name: string, category: ServiceCategory, placeId: string, sort: number, preparation: string | null = null): Service {
-  return { id, hospital_id: H, name, category, place_id: placeId, preparation, sort_order: sort }
+function service(
+  id: string,
+  name: string,
+  category: ServiceCategory,
+  placeId: string,
+  sort: number,
+  preparation: string | null = null,
+  extra: Partial<Service> = {},
+): Service {
+  return {
+    id,
+    hospital_id: H,
+    name,
+    category,
+    place_id: placeId,
+    preparation,
+    sort_order: sort,
+    his_codes: [],
+    aliases: [],
+    extra_place_ids: [],
+    needs_fasting: false,
+    avg_minutes: 10,
+    result_minutes: 0,
+    ...extra,
+  }
 }
 
 export function buildDemoSeed(): DemoDb {
@@ -82,6 +106,7 @@ export function buildDemoSeed(): DemoDb {
     place('hall2', 'junction', 'Hành lang tầng 2', '2'),
     place('r201', 'room', 'Phòng lấy máu xét nghiệm', '2', '201'),
     place('r202', 'room', 'Phòng nhận mẫu nước tiểu', '2', '202'),
+    place('r203', 'room', 'Phòng lấy máu số 2', '2', '203'),
     place('wc2', 'wc', 'Nhà vệ sinh tầng 2', '2'),
     place('lift3', 'elevator', 'Thang máy tầng 3', '3'),
     place('hall3', 'junction', 'Hành lang tầng 3', '3'),
@@ -109,23 +134,54 @@ export function buildDemoSeed(): DemoDb {
     path('p-stair2-hall', 'stair2', 'hall2', 'Lên hết cầu thang, rẽ phải.', 'right', 'Cầu thang bộ bên tay trái thang máy.', 'left', 6),
     path('p-hall2-201', 'hall2', 'r201', 'Phòng lấy máu 201 bên tay trái, lấy số ở máy cạnh cửa.', 'left', 'Ra khỏi phòng, rẽ phải.', 'right', 6),
     path('p-hall2-202', 'hall2', 'r202', 'Đi thẳng, phòng 202 bên tay trái, cạnh nhà vệ sinh.', 'straight', 'Ra khỏi phòng, rẽ phải đi thẳng.', 'right', 12),
+    path('p-hall2-203', 'hall2', 'r203', 'Đi thẳng 8 mét, phòng 203 bên tay phải, đối diện phòng 201.', 'right', 'Ra khỏi phòng, rẽ trái.', 'left', 10),
     path('p-hall2-wc', 'hall2', 'wc2', 'Đi thẳng đến cuối hành lang, nhà vệ sinh bên phải.', 'straight', 'Đi thẳng về phía thang máy.', 'straight', 14),
     path('p-lift3-hall', 'lift3', 'hall3', 'Ra khỏi thang máy, rẽ trái vào khu chẩn đoán hình ảnh.', 'left', 'Đi về cuối hành lang, thang máy bên tay phải.', 'right', 6),
     path('p-hall3-301', 'hall3', 'r301', 'Phòng siêu âm 301 bên tay phải.', 'right', 'Ra khỏi phòng, rẽ trái.', 'left', 6),
     path('p-hall3-302', 'hall3', 'r302', 'Đi thẳng, phòng X-quang 302 cuối hành lang. Có biển cảnh báo bức xạ màu vàng.', 'straight', 'Ra khỏi phòng, đi thẳng về thang máy.', 'straight', 15),
   ]
 
+  // his_codes: mã dịch vụ trong HIS của bệnh viện mẫu (mỗi bệnh viện thật khai báo mã của mình)
   const services: Service[] = [
-    service('s-reception', 'Đăng ký khám', 'reception', 'reception', 1, 'Mang theo CCCD và thẻ BHYT (hoặc ứng dụng VNeID).'),
-    service('s-cashier', 'Thanh toán / tạm ứng', 'payment', 'cashier', 2, 'Có thể thanh toán bằng tiền mặt, thẻ hoặc chuyển khoản QR.'),
-    service('s-noi', 'Khám Nội tổng quát', 'exam', 'r101', 3),
-    service('s-noi-kq', 'Đọc kết quả với bác sĩ Nội', 'exam', 'r101', 4, 'Chờ đủ kết quả xét nghiệm và siêu âm rồi quay lại phòng khám.'),
-    service('s-tmh', 'Khám Tai Mũi Họng', 'exam', 'r105', 5),
-    service('s-mau', 'Lấy máu xét nghiệm', 'lab', 'r201', 6, 'Nếu xét nghiệm đường huyết, mỡ máu: nhịn ăn ít nhất 8 tiếng (được uống nước lọc).'),
-    service('s-nuoctieu', 'Xét nghiệm nước tiểu', 'lab', 'r202', 7, 'Nhận lọ ở phòng 202, lấy nước tiểu giữa dòng ở nhà vệ sinh tầng 2, nộp lại phòng 202.'),
-    service('s-sieuam', 'Siêu âm ổ bụng', 'imaging', 'r301', 8, 'Uống 4–5 cốc nước và nhịn tiểu khoảng 1 tiếng trước khi siêu âm.'),
-    service('s-xquang', 'Chụp X-quang ngực', 'imaging', 'r302', 9, 'Tháo dây chuyền, đồ kim loại. Phụ nữ có thai báo ngay cho kỹ thuật viên.'),
-    service('s-thuoc', 'Nhận thuốc BHYT', 'pharmacy', 'pharmacy', 10, 'Mang theo đơn thuốc và thẻ BHYT.'),
+    service('s-reception', 'Đăng ký khám', 'reception', 'reception', 1, 'Mang theo CCCD và thẻ BHYT (hoặc ứng dụng VNeID).', {
+      his_codes: ['TD-001'], avg_minutes: 3,
+    }),
+    service('s-cashier', 'Thanh toán / tạm ứng', 'payment', 'cashier', 2, 'Có thể thanh toán bằng tiền mặt, thẻ hoặc chuyển khoản QR.', {
+      his_codes: ['TN-001'], aliases: ['Thu ngân', 'Đóng tiền'], avg_minutes: 3,
+    }),
+    service('s-noi', 'Khám Nội tổng quát', 'exam', 'r101', 3, null, {
+      his_codes: ['KB-NOI'], aliases: ['Khám nội', 'Khám bệnh nội khoa'], extra_place_ids: ['r102'], avg_minutes: 8,
+    }),
+    service('s-noi-kq', 'Đọc kết quả với bác sĩ Nội', 'exam', 'r101', 4, 'Chờ đủ kết quả xét nghiệm và siêu âm rồi quay lại phòng khám.', {
+      his_codes: ['KB-NOI-KQ'], extra_place_ids: ['r102'], avg_minutes: 5,
+    }),
+    service('s-tmh', 'Khám Tai Mũi Họng', 'exam', 'r105', 5, null, { his_codes: ['KB-TMH'], aliases: ['Khám TMH'], avg_minutes: 8 }),
+    service('s-mau', 'Lấy máu xét nghiệm', 'lab', 'r201', 6, 'Nếu xét nghiệm đường huyết, mỡ máu: nhịn ăn ít nhất 8 tiếng (được uống nước lọc).', {
+      his_codes: ['XN-MAU', 'XN-001', 'XN-002', 'XN-003'],
+      aliases: ['Tổng phân tích tế bào máu ngoại vi', 'Định lượng Glucose', 'Định lượng Cholesterol toàn phần', 'Định lượng HbA1c', 'Xét nghiệm máu'],
+      extra_place_ids: ['r203'], needs_fasting: true, avg_minutes: 4, result_minutes: 60,
+    }),
+    service('s-nuoctieu', 'Xét nghiệm nước tiểu', 'lab', 'r202', 7, 'Nhận lọ ở phòng 202, lấy nước tiểu giữa dòng ở nhà vệ sinh tầng 2, nộp lại phòng 202.', {
+      his_codes: ['XN-NT'], aliases: ['Tổng phân tích nước tiểu'], avg_minutes: 5, result_minutes: 45,
+    }),
+    service('s-sieuam', 'Siêu âm ổ bụng', 'imaging', 'r301', 8, 'Uống 4–5 cốc nước và nhịn tiểu khoảng 1 tiếng trước khi siêu âm.', {
+      his_codes: ['CDHA-SA'], aliases: ['Siêu âm ổ bụng tổng quát', 'Siêu âm bụng'], avg_minutes: 12, result_minutes: 10,
+    }),
+    service('s-xquang', 'Chụp X-quang ngực', 'imaging', 'r302', 9, 'Tháo dây chuyền, đồ kim loại. Phụ nữ có thai báo ngay cho kỹ thuật viên.', {
+      his_codes: ['CDHA-XQ'], aliases: ['Chụp X-quang ngực thẳng', 'Chụp Xquang ngực'], avg_minutes: 5, result_minutes: 30,
+    }),
+    service('s-thuoc', 'Nhận thuốc BHYT', 'pharmacy', 'pharmacy', 10, 'Mang theo đơn thuốc và thẻ BHYT.', { his_codes: ['THUOC'], avg_minutes: 5 }),
+  ]
+
+  // Quy tắc thứ tự do bác sĩ duyệt
+  const rules: OrderingRule[] = [
+    {
+      id: 'rule-sa-nt',
+      hospital_id: H,
+      before_service_id: 's-sieuam',
+      after_service_id: 's-nuoctieu',
+      reason: 'siêu âm bụng cần nhịn tiểu, nộp nước tiểu xong sẽ phải chờ lại',
+    },
   ]
 
   const templates: JourneyTemplate[] = [
@@ -173,8 +229,37 @@ export function buildDemoSeed(): DemoDb {
       service_id: sid,
       note: null,
       status: i < 3 ? 'done' : i === 3 ? 'current' : 'pending',
+      place_id: i < 3 ? services.find((x) => x.id === sid)!.place_id : i === 3 ? 'r203' : null,
     })),
   }
+
+  // Vài bệnh nhân ẩn danh khác đang chờ, để demo tính năng tránh phòng đông
+  const crowd: [string, string, number][] = [
+    ['s-mau', 'r201', 6],
+    ['s-mau', 'r203', 1],
+    ['s-sieuam', 'r301', 4],
+    ['s-nuoctieu', 'r202', 1],
+    ['s-noi', 'r101', 5],
+    ['s-noi', 'r102', 2],
+  ]
+  const crowdVisits: Visit[] = crowd.flatMap(([sid, placeId, n]) =>
+    Array.from({ length: n }, (_, k) => ({
+      id: `v-crowd-${placeId}-${k}`,
+      hospital_id: H,
+      token: `crowd-${placeId}-${k}`,
+      ticket_no: `C${placeId.replace(/\D/g, '')}${k}`,
+      patient_name: null,
+      patient_code: null,
+      patient_phone: null,
+      patient_birth_year: null,
+      consent: false,
+      status: 'active' as const,
+      created_at: new Date(now.getTime() - (k + 1) * 600000).toISOString(),
+      completed_at: null,
+      expires_at: new Date(now.getTime() + 365 * 86400000).toISOString(),
+      steps: [{ id: `vs-crowd-${placeId}-${k}`, position: 1, service_id: sid, note: null, status: 'current' as const, place_id: placeId }],
+    })),
+  )
 
   return {
     hospitals: [
@@ -184,13 +269,18 @@ export function buildDemoSeed(): DemoDb {
         name: 'Bệnh viện Đa khoa Findoc (Demo)',
         address: '123 Nguyễn Trãi, Quận 1, TP.HCM',
         hotline: '1900 0000',
+        his_config: {
+          vendor: 'HIS mẫu',
+          ticket_regex: String.raw`S[ốo] phi[ếe]u[:\s]*([A-Z0-9-]+)`,
+        },
       },
     ],
     places,
     paths,
     services,
     templates,
-    visits: [demoVisit],
+    rules,
+    visits: [demoVisit, ...crowdVisits],
     members: [],
   }
 }

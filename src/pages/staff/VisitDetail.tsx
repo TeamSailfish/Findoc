@@ -6,6 +6,7 @@ import { ErrorBox, Loading, appUrl, formatTime, useAction, useLoad } from '../..
 import { useHospital } from './HospitalLayout'
 import { STEP_STATUS_LABEL, VISIT_STATUS_LABEL } from '../../lib/visitLogic'
 import { placeLabel } from '../../lib/route'
+import { planNext, servicePlaces } from '../../lib/optimize'
 import type { StepStatus } from '../../lib/types'
 
 export default function VisitDetail() {
@@ -31,7 +32,19 @@ export default function VisitDetail() {
     await fn()
     await reload(true)
   })
-  const setStatus = (stepId: string, s: StepStatus) => act(() => api.setStepStatus(stepId, s))
+  const setStatus = (stepId: string, s: StepStatus, placeId?: string | null) => act(() => api.setStepStatus(stepId, s, placeId))
+  // Xong một bước: Findoc chọn bước kế tiếp + phòng vắng nhất (giống khi bệnh nhân tự bấm)
+  const markDone = (stepId: string) =>
+    act(async () => {
+      const wasCurrent = visit.steps.find((x) => x.id === stepId)?.status === 'current'
+      await api.setStepStatus(stepId, 'done')
+      if (!wasCurrent) return
+      const load = await api.getPlaceLoad(hospital.id)
+      const after = visit.steps.map((x) => (x.id === stepId ? { ...x, status: 'done' as const } : x.status === 'current' ? { ...x, status: 'pending' as const } : x))
+      const from = visit.steps.find((x) => x.id === stepId)?.place_id
+      const next = planNext(after, map, load, from)
+      if (next?.stepId) await api.setStepStatus(next.stepId, 'current', next.placeId)
+    })
 
   return (
     <div>
@@ -80,7 +93,8 @@ export default function VisitDetail() {
             <ol className="steps">
               {visit.steps.map((s, i) => {
                 const sv = map.services.find((x) => x.id === s.service_id)
-                const p = map.places.find((x) => x.id === sv?.place_id)
+                const p = map.places.find((x) => x.id === (s.place_id ?? sv?.place_id))
+                const rooms = sv ? servicePlaces(sv) : []
                 return (
                   <li key={s.id} className={`step ${s.status}`}>
                     <div className="dot">{s.status === 'done' ? '✓' : i + 1}</div>
@@ -90,10 +104,25 @@ export default function VisitDetail() {
                         <span className={`badge ${s.status}`}>{STEP_STATUS_LABEL[s.status]}</span>
                       </div>
                       {p && <div className="muted small">{placeLabel(p)}</div>}
+                      {s.status === 'current' && rooms.length > 1 && (
+                        <label className="small" style={{ display: 'block', marginTop: 4 }}>
+                          Đổi phòng:{' '}
+                          <select
+                            value={s.place_id ?? ''}
+                            onChange={(e) => void setStatus(s.id, 'current', e.target.value)}
+                            style={{ width: 'auto', minHeight: 32, padding: '2px 8px' }}
+                          >
+                            {rooms.map((r) => {
+                              const pl = map.places.find((x) => x.id === r)
+                              return <option key={r} value={r}>{pl?.code ? `P.${pl.code} – ` : ''}{pl?.name}</option>
+                            })}
+                          </select>
+                        </label>
+                      )}
                       {visit.status !== 'cancelled' && (
                         <div className="row" style={{ marginTop: 6 }}>
                           {s.status !== 'done' && (
-                            <button type="button" className="btn small primary" disabled={action.busy} onClick={() => setStatus(s.id, 'done')}>Xong</button>
+                            <button type="button" className="btn small primary" disabled={action.busy} onClick={() => markDone(s.id)}>Xong</button>
                           )}
                           {s.status !== 'current' && s.status !== 'done' && (
                             <button type="button" className="btn small" disabled={action.busy} onClick={() => setStatus(s.id, 'current')}>Chuyển sang bước này</button>

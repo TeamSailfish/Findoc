@@ -3,10 +3,11 @@ import { api, isDemo } from '../../data'
 import { ErrorBox, Loading, appUrl, useAction, useLoad } from '../../components/common'
 import { useHospital } from './HospitalLayout'
 import { useAuth } from '../../auth'
+import { HisSettings } from '../../components/HisSettings'
 import type { Role } from '../../lib/types'
 
 export default function Settings() {
-  const { hospital, reloadHospital } = useHospital()
+  const { hospital, reloadHospital, map } = useHospital()
   const { user } = useAuth()
   const [h, setH] = useState(hospital)
   const [saved, setSaved] = useState(false)
@@ -20,7 +21,7 @@ export default function Settings() {
     e.preventDefault()
     setSaved(false)
     void info.run(async () => {
-      await api.updateHospital(h)
+      await api.updateHospital({ ...h, his_config: hospital.his_config })
       await reloadHospital()
       setSaved(true)
     })
@@ -61,6 +62,8 @@ export default function Settings() {
         </p>
         <button className="btn primary" disabled={info.busy}>Lưu</button>
       </form>
+
+      <HisSettings hospital={hospital} services={map.services} onSaved={reloadHospital} />
 
       <div className="card">
         <h3>Thành viên</h3>

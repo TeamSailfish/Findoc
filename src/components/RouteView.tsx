@@ -37,8 +37,12 @@ export function RouteView({ map, destinationId, startId, allowChangeStart = true
   return (
     <div>
       {allowChangeStart && (
-        <div className="card no-print">
-          <label className="field">
+        <details className="card no-print options">
+          <summary>
+            Đang đứng ở: <b>{map.places.find((p) => p.id === from)?.name ?? '—'}</b>
+            {accessible && ' · xe lăn'} <span className="muted small">(đổi)</span>
+          </summary>
+          <label className="field" style={{ marginTop: 10 }}>
             <span>Bạn đang ở đâu?</span>
             <select value={from} onChange={(e) => setFrom(e.target.value)}>
               {startPlaces.map((p: Place) => (
@@ -52,7 +56,7 @@ export function RouteView({ map, destinationId, startId, allowChangeStart = true
             <input type="checkbox" checked={accessible} onChange={(e) => setAccessible(e.target.checked)} />
             Tôi đi xe lăn / không đi được cầu thang
           </label>
-        </div>
+        </details>
       )}
 
       {!route && <div className="notice">Chưa có đường đi từ vị trí này. Vui lòng hỏi nhân viên hoặc quầy tiếp đón.</div>}

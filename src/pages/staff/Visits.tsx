@@ -32,10 +32,21 @@ export default function Visits() {
     [hospital.id, from, to, status],
   )
 
+  const load = useLoad(() => api.getPlaceLoad(hospital.id), [hospital.id])
+  const reloadLoad = load.reload
   useEffect(() => {
-    const t = setInterval(() => document.visibilityState === 'visible' && void reload(true), 20000)
+    const t = setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      void reload(true)
+      void reloadLoad(true)
+    }, 20000)
     return () => clearInterval(t)
-  }, [reload])
+  }, [reload, reloadLoad])
+  const busiest = Object.entries(load.data ?? {})
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, n]) => ({ place: map.places.find((p) => p.id === id), n }))
+    .filter((x) => x.place)
 
   const svcName = (id: string) => map.services.find((s) => s.id === id)?.name ?? '—'
   const list = (data ?? []).filter((v) => {
@@ -96,6 +107,20 @@ export default function Visits() {
           Tổng {stats.total} · Đang khám {stats.active} · Hoàn tất {stats.completed}
         </p>
       </div>
+
+      {busiest.length > 0 && (
+        <div className="card">
+          <h3 style={{ marginBottom: 8 }}>Độ đông các phòng lúc này</h3>
+          <div className="row">
+            {busiest.map(({ place, n }) => (
+              <span key={place!.id} className={`chip ${n >= 5 ? 'busy' : n <= 1 ? 'ok' : ''}`}>
+                {place!.code ? `P.${place!.code}` : place!.name}: {n} người
+              </span>
+            ))}
+          </div>
+          <p className="small muted" style={{ margin: '8px 0 0' }}>Findoc tự đưa người bệnh sang phòng vắng hơn khi một dịch vụ có nhiều phòng cùng làm.</p>
+        </div>
+      )}
 
       <ErrorBox error={error} />
       {loading && <Loading />}

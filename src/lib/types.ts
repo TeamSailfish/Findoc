@@ -6,6 +6,23 @@ export interface Hospital {
   name: string
   address: string | null
   hotline: string | null
+  his_config: HisConfig
+}
+
+/** Cấu hình đọc phiếu chỉ định riêng của từng bệnh viện (mỗi HIS in phiếu một kiểu) */
+export interface HisConfig {
+  /** Tên phần mềm HIS, chỉ để ghi chú */
+  vendor?: string
+  /** Biểu thức chính quy bắt mã dịch vụ trong chữ trên phiếu / nội dung QR */
+  code_regex?: string
+  /** Biểu thức bắt số phiếu (nhóm 1) */
+  ticket_regex?: string
+  /** Biểu thức bắt mã bệnh nhân (nhóm 1) */
+  patient_code_regex?: string
+  /** Biểu thức bắt họ tên (nhóm 1) */
+  patient_name_regex?: string
+  /** Ký tự phân cách các dịch vụ trong nội dung QR, ví dụ ";" hoặc "|" */
+  delimiter?: string
 }
 
 export interface Membership {
@@ -69,7 +86,29 @@ export interface Service {
   place_id: string | null
   preparation: string | null
   sort_order: number
+  /** Mã dịch vụ trong HIS của bệnh viện (mã nội bộ và/hoặc mã danh mục dùng chung của Bộ Y tế) */
+  his_codes: string[]
+  /** Tên gọi khác in trên phiếu chỉ định */
+  aliases: string[]
+  /** Các phòng khác cùng làm dịch vụ này (ngoài place_id) */
+  extra_place_ids: string[]
+  needs_fasting: boolean
+  /** Thời gian làm trung bình mỗi người (phút) */
+  avg_minutes: number
+  /** Thời gian chờ có kết quả (phút) */
+  result_minutes: number
 }
+
+export interface OrderingRule {
+  id: string
+  hospital_id: string
+  before_service_id: string
+  after_service_id: string
+  reason: string | null
+}
+
+/** Số người đang chờ / đang làm ở mỗi phòng */
+export type PlaceLoad = Record<string, number>
 
 export interface JourneyTemplate {
   id: string
@@ -88,6 +127,8 @@ export interface VisitStep {
   status: StepStatus
   note: string | null
   service_id: string
+  /** Phòng được chọn cho bước này (khi dịch vụ có nhiều phòng) */
+  place_id?: string | null
 }
 
 export interface Visit {
@@ -128,12 +169,15 @@ export interface NewVisitInput {
   patientCode?: string
   patientPhone?: string
   patientBirthYear?: number | null
+  /** Phòng chọn cho bước đầu tiên (phòng vắng nhất) */
+  firstPlaceId?: string | null
 }
 
 export interface HospitalMap {
   places: Place[]
   paths: PathEdge[]
   services: Service[]
+  rules: OrderingRule[]
 }
 
 export interface AuthUser {

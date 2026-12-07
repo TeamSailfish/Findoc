@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
-import type { DataApi, VisitFilter } from './api'
-import type { AuthUser, Hospital, JourneyTemplate, Membership, PathEdge, Place, PublicVisit, Role, Service, Visit, VisitStep } from '../lib/types'
+import type { DataApi, NextStep, VisitFilter } from './api'
+import type { AuthUser, Hospital, JourneyTemplate, Membership, OrderingRule, PathEdge, Place, PlaceLoad, PublicVisit, Role, Service, Visit, VisitStep } from '../lib/types'
 
 function toUser(u: User | null | undefined): AuthUser | null {
   return u ? { id: u.id, email: u.email ?? '' } : null
@@ -21,8 +21,11 @@ function stripId<T extends { id?: string }>(row: T): T {
   return row
 }
 
+// Không dùng select('*') vì cột api_key_hash bị chặn đọc
+const HOSPITAL_COLS = 'id, slug, name, address, hotline, his_config'
+
 const VISIT_SELECT =
-  'id, hospital_id, token, ticket_no, patient_name, patient_code, patient_phone, patient_birth_year, consent, status, created_at, completed_at, expires_at, steps:visit_steps(id, position, status, note, service_id)'
+  'id, hospital_id, token, ticket_no, patient_name, patient_code, patient_phone, patient_birth_year, consent, status, created_at, completed_at, expires_at, steps:visit_steps(id, position, status, note, service_id, place_id)'
 
 function normalizeVisit(v: Visit): Visit {
   return { ...v, steps: [...(v.steps as VisitStep[])].sort((a, b) => a.position - b.position) }
@@ -38,28 +41,43 @@ export class SupabaseApi implements DataApi {
 
   // --- Công khai ---
   async getHospitalBySlug(slug: string) {
-    return check(await this.sb.from('hospitals').select('*').eq('slug', slug).maybeSingle()) as Hospital | null
+    return check(await this.sb.from('hospitals').select(HOSPITAL_COLS).eq('slug', slug).maybeSingle()) as Hospital | null
   }
   async getHospital(id: string) {
-    return check(await this.sb.from('hospitals').select('*').eq('id', id).maybeSingle()) as Hospital | null
+    return check(await this.sb.from('hospitals').select(HOSPITAL_COLS).eq('id', id).maybeSingle()) as Hospital | null
   }
   async getMap(hospitalId: string) {
-    const [places, paths, services] = await Promise.all([
+    const [places, paths, services, rules] = await Promise.all([
       this.sb.from('places').select('*').eq('hospital_id', hospitalId).order('created_at'),
       this.sb.from('paths').select('*').eq('hospital_id', hospitalId),
       this.sb.from('services').select('*').eq('hospital_id', hospitalId).order('sort_order'),
+      this.sb.from('ordering_rules').select('*').eq('hospital_id', hospitalId),
     ])
     return {
       places: check(places) as Place[],
       paths: check(paths) as PathEdge[],
       services: check(services) as Service[],
+      rules: check(rules) as OrderingRule[],
     }
+  }
+  async getPlaceLoad(hospitalId: string) {
+    const rows = check(await this.sb.rpc('get_place_load', { p_hospital: hospitalId })) as { place_id: string; waiting: number }[]
+    const load: PlaceLoad = {}
+    for (const r of rows) load[r.place_id] = r.waiting
+    return load
   }
   async getVisitByToken(token: string) {
     return check(await this.sb.rpc('get_visit', { p_token: token })) as PublicVisit | null
   }
-  async patientCompleteStep(token: string, stepId: string) {
-    check(await this.sb.rpc('patient_complete_step', { p_token: token, p_step: stepId }))
+  async patientCompleteStep(token: string, stepId: string, next?: NextStep | null) {
+    check(
+      await this.sb.rpc('patient_complete_step', {
+        p_token: token,
+        p_step: stepId,
+        p_next_step: next?.stepId ?? null,
+        p_next_place: next?.placeId ?? null,
+      }),
+    )
   }
 
   // --- Đăng nhập ---
@@ -89,7 +107,7 @@ export class SupabaseApi implements DataApi {
     const user = await this.currentUser()
     if (!user) return []
     const rows = check(
-      await this.sb.from('hospital_members').select('role, hospital:hospitals(*)').eq('user_id', user.id),
+      await this.sb.from('hospital_members').select(`role, hospital:hospitals(${HOSPITAL_COLS})`).eq('user_id', user.id),
     ) as unknown as { role: Role; hospital: Hospital }[]
     return rows.filter((r) => r.hospital).map((r) => ({ role: r.role, hospital: r.hospital }))
   }
@@ -97,7 +115,9 @@ export class SupabaseApi implements DataApi {
     return check(await this.sb.rpc('create_hospital', { p_slug: slug, p_name: name })) as string
   }
   async updateHospital(h: Hospital) {
-    check(await this.sb.from('hospitals').update({ name: h.name, address: h.address, hotline: h.hotline }).eq('id', h.id))
+    check(
+      await this.sb.from('hospitals').update({ name: h.name, address: h.address, hotline: h.hotline, his_config: h.his_config ?? {} }).eq('id', h.id),
+    )
   }
   async listMembers(hospitalId: string) {
     return check(await this.sb.rpc('list_members', { p_hospital: hospitalId })) as { user_id: string; email: string; role: Role }[]
@@ -136,6 +156,20 @@ export class SupabaseApi implements DataApi {
     check(await this.sb.storage.from('path-photos').upload(path, file, { contentType: file.type }))
     return this.sb.storage.from('path-photos').getPublicUrl(path).data.publicUrl
   }
+  async saveRule(r: Omit<OrderingRule, 'id'> & { id?: string }) {
+    const res = await this.sb.from('ordering_rules').upsert(stripId(r)).select().single()
+    if (res.error?.message.includes('duplicate')) throw new Error('Quy tắc này đã có')
+    return check(res) as OrderingRule
+  }
+  async deleteRule(id: string) {
+    check(await this.sb.from('ordering_rules').delete().eq('id', id))
+  }
+  async rotateApiKey(hospitalId: string) {
+    return check(await this.sb.rpc('rotate_api_key', { p_hospital: hospitalId })) as string
+  }
+  async hasApiKey(hospitalId: string) {
+    return check(await this.sb.rpc('has_api_key', { p_hospital: hospitalId })) as boolean
+  }
   async listTemplates(hospitalId: string) {
     return check(await this.sb.from('journey_templates').select('*').eq('hospital_id', hospitalId).order('created_at')) as JourneyTemplate[]
   }
@@ -158,6 +192,7 @@ export class SupabaseApi implements DataApi {
         p_patient_code: input.patientCode ?? null,
         p_patient_phone: input.patientPhone ?? null,
         p_patient_birth_year: input.patientBirthYear ?? null,
+        p_first_place: input.firstPlaceId ?? null,
       }),
     ) as { id: string; token: string }[]
     return rows[0]
@@ -173,8 +208,8 @@ export class SupabaseApi implements DataApi {
     const v = check(await this.sb.from('visits').select(VISIT_SELECT).eq('id', id).maybeSingle()) as unknown as Visit | null
     return v ? normalizeVisit(v) : null
   }
-  async setStepStatus(stepId: string, status: Parameters<DataApi['setStepStatus']>[1]) {
-    check(await this.sb.rpc('set_step_status', { p_step: stepId, p_status: status }))
+  async setStepStatus(stepId: string, status: Parameters<DataApi['setStepStatus']>[1], placeId?: string | null) {
+    check(await this.sb.rpc('set_step_status', { p_step: stepId, p_status: status, p_place: placeId ?? null }))
   }
   async addVisitStep(visitId: string, serviceId: string) {
     check(await this.sb.rpc('add_visit_step', { p_visit: visitId, p_service: serviceId }))

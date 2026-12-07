@@ -6,6 +6,8 @@ import type {
   Member,
   Membership,
   NewVisitInput,
+  OrderingRule,
+  PlaceLoad,
   PathEdge,
   Place,
   PublicVisit,
@@ -15,6 +17,11 @@ import type {
   Visit,
   VisitStatus,
 } from '../lib/types'
+
+export interface NextStep {
+  stepId: string
+  placeId: string | null
+}
 
 export interface VisitFilter {
   from?: string // ISO
@@ -31,7 +38,10 @@ export interface DataApi {
   getHospital(id: string): Promise<Hospital | null>
   getMap(hospitalId: string): Promise<HospitalMap>
   getVisitByToken(token: string): Promise<PublicVisit | null>
-  patientCompleteStep(token: string, stepId: string): Promise<void>
+  /** Số người đang chờ ở mỗi phòng (chỉ số đếm) */
+  getPlaceLoad(hospitalId: string): Promise<PlaceLoad>
+  /** Bệnh nhân xong bước hiện tại; next = bước kế tiếp và phòng do bộ tối ưu chọn */
+  patientCompleteStep(token: string, stepId: string, next?: NextStep | null): Promise<void>
 
   // --- Đăng nhập ---
   currentUser(): Promise<AuthUser | null>
@@ -57,6 +67,12 @@ export interface DataApi {
   deleteService(id: string): Promise<void>
   uploadPhoto(hospitalId: string, file: File): Promise<string>
 
+  saveRule(r: Omit<OrderingRule, 'id'> & { id?: string }): Promise<OrderingRule>
+  deleteRule(id: string): Promise<void>
+  /** Tạo khoá API mới cho HIS (chỉ hiện một lần) */
+  rotateApiKey(hospitalId: string): Promise<string>
+  hasApiKey(hospitalId: string): Promise<boolean>
+
   listTemplates(hospitalId: string): Promise<JourneyTemplate[]>
   saveTemplate(t: Omit<JourneyTemplate, 'id'> & { id?: string }): Promise<JourneyTemplate>
   deleteTemplate(id: string): Promise<void>
@@ -65,7 +81,7 @@ export interface DataApi {
   createVisit(input: NewVisitInput): Promise<{ id: string; token: string }>
   listVisits(hospitalId: string, filter?: VisitFilter): Promise<Visit[]>
   getVisit(id: string): Promise<Visit | null>
-  setStepStatus(stepId: string, status: StepStatus): Promise<void>
+  setStepStatus(stepId: string, status: StepStatus, placeId?: string | null): Promise<void>
   addVisitStep(visitId: string, serviceId: string): Promise<void>
   setVisitStatus(visitId: string, status: VisitStatus): Promise<void>
 }

@@ -1,9 +1,9 @@
-import type { DataApi, VisitFilter } from './api'
+import type { DataApi, NextStep, VisitFilter } from './api'
 import { buildDemoSeed, DEMO_HOSPITAL_ID, type DemoDb } from './demoSeed'
 import { advanceSteps, displayName, setStepStatus } from '../lib/visitLogic'
-import type { AuthUser, Hospital, Membership, PublicVisit, Visit } from '../lib/types'
+import type { AuthUser, Hospital, Membership, PlaceLoad, PublicVisit, Visit } from '../lib/types'
 
-const DB_KEY = 'findoc-demo-db-v1'
+const DB_KEY = 'findoc-demo-db-v2'
 const USER_KEY = 'findoc-demo-user'
 
 function uid(): string {
@@ -83,7 +83,17 @@ export class DemoApi implements DataApi {
       places: db.places.filter((p) => p.hospital_id === hospitalId),
       paths: db.paths.filter((p) => p.hospital_id === hospitalId),
       services: db.services.filter((s) => s.hospital_id === hospitalId).sort((a, b) => a.sort_order - b.sort_order),
+      rules: db.rules.filter((r) => r.hospital_id === hospitalId),
     }
+  }
+  async getPlaceLoad(hospitalId: string): Promise<PlaceLoad> {
+    const load: PlaceLoad = {}
+    const now = new Date().toISOString()
+    for (const v of this.load().visits) {
+      if (v.hospital_id !== hospitalId || v.status !== 'active' || v.expires_at < now) continue
+      for (const st of v.steps) if (st.status === 'current' && st.place_id) load[st.place_id] = (load[st.place_id] ?? 0) + 1
+    }
+    return load
   }
   async getVisitByToken(t: string): Promise<PublicVisit | null> {
     const v = this.load().visits.find((x) => x.token === t && x.status !== 'cancelled')
@@ -99,18 +109,33 @@ export class DemoApi implements DataApi {
       steps: v.steps,
     }
   }
-  async patientCompleteStep(t: string, stepId: string) {
+  async patientCompleteStep(t: string, stepId: string, next?: NextStep | null) {
     this.mutate((db) => {
       const v = db.visits.find((x) => x.token === t && x.status === 'active')
       if (!v) throw new Error('Lượt khám không còn hiệu lực')
       const step = v.steps.find((s) => s.id === stepId)
       if (!step || step.status !== 'current') throw new Error('Chỉ được đánh dấu xong bước đang làm')
-      this.applySteps(v, setStepStatus(v.steps, stepId, 'done'))
+      let steps = setStepStatus(v.steps, stepId, 'done')
+      if (next) steps = this.startStep(db, steps, next.stepId, next.placeId)
+      this.applySteps(v, steps, db)
     })
   }
 
-  private applySteps(v: Visit, steps: Visit['steps']) {
+  /** Giống start_step trong SQL: kiểm tra phòng hợp lệ rồi chuyển bước thành "đang làm" */
+  private startStep(db: DemoDb, steps: Visit['steps'], stepId: string, placeId: string | null) {
+    const st = steps.find((s) => s.id === stepId)
+    if (!st || st.status !== 'pending') throw new Error('Bước không hợp lệ')
+    const svc = db.services.find((s) => s.id === st.service_id)
+    if (placeId && svc && svc.place_id !== placeId && !svc.extra_place_ids.includes(placeId)) throw new Error('Phòng không làm dịch vụ này')
+    return setStepStatus(steps, stepId, 'current').map((s) => (s.id === stepId ? { ...s, place_id: placeId ?? svc?.place_id ?? null } : s))
+  }
+
+  private applySteps(v: Visit, steps: Visit['steps'], db?: DemoDb) {
     const r = advanceSteps(steps, v.status)
+    // bước mới thành "đang làm" mà chưa có phòng: dùng phòng chính của dịch vụ
+    r.steps = r.steps.map((s) =>
+      s.status === 'current' && !s.place_id ? { ...s, place_id: db?.services.find((x) => x.id === s.service_id)?.place_id ?? null } : s,
+    )
     v.steps = r.steps
     if (r.status !== v.status) {
       v.status = r.status
@@ -171,7 +196,7 @@ export class DemoApi implements DataApi {
       if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(s)) throw new Error('Mã bệnh viện chỉ gồm chữ thường không dấu, số và dấu gạch ngang')
       if (db.hospitals.some((h) => h.slug === s)) throw new Error('Mã bệnh viện đã tồn tại')
       const id = uid()
-      db.hospitals.push({ id, slug: s, name, address: null, hotline: null })
+      db.hospitals.push({ id, slug: s, name, address: null, hotline: null, his_config: {} })
       db.members.push({ hospital_id: id, user_id: u.id, email: u.email, role: 'admin' })
       return id
     })
@@ -203,7 +228,7 @@ export class DemoApi implements DataApi {
   }
 
   // --- CRUD chung ---
-  private upsert<K extends 'places' | 'paths' | 'services' | 'templates'>(key: K, item: DemoDb[K][number] | (Omit<DemoDb[K][number], 'id'> & { id?: string })) {
+  private upsert<K extends 'places' | 'paths' | 'services' | 'templates' | 'rules'>(key: K, item: DemoDb[K][number] | (Omit<DemoDb[K][number], 'id'> & { id?: string })) {
     return this.mutate((db) => {
       const list = db[key] as { id: string }[]
       const withId = { ...item, id: item.id || uid() } as DemoDb[K][number]
@@ -223,6 +248,7 @@ export class DemoApi implements DataApi {
       db.paths = db.paths.filter((e) => e.from_place_id !== id && e.to_place_id !== id)
       db.services.forEach((s) => {
         if (s.place_id === id) s.place_id = null
+        s.extra_place_ids = s.extra_place_ids.filter((x) => x !== id)
       })
     })
   }
@@ -244,6 +270,7 @@ export class DemoApi implements DataApi {
         throw new Error('Dịch vụ đã được dùng trong lượt khám, không xoá được')
       }
       db.services = db.services.filter((s) => s.id !== id)
+      db.rules = db.rules.filter((r) => r.before_service_id !== id && r.after_service_id !== id)
       db.templates.forEach((t) => (t.service_ids = t.service_ids.filter((x) => x !== id)))
     })
   }
@@ -251,6 +278,35 @@ export class DemoApi implements DataApi {
     // Demo: chuyển ảnh thành data URL (thu nhỏ để không đầy localStorage)
     return shrinkImage(file, 800)
   }
+  async saveRule(r: Parameters<DataApi['saveRule']>[0]) {
+    if (r.before_service_id === r.after_service_id) throw new Error('Hai dịch vụ phải khác nhau')
+    return this.mutate((db) => {
+      if (db.rules.some((x) => x.id !== r.id && x.before_service_id === r.before_service_id && x.after_service_id === r.after_service_id)) {
+        throw new Error('Quy tắc này đã có')
+      }
+      const withId = { ...r, id: r.id || uid() }
+      db.rules = [...db.rules.filter((x) => x.id !== withId.id), withId]
+      return withId
+    })
+  }
+  async deleteRule(id: string) {
+    this.mutate((db) => {
+      db.rules = db.rules.filter((r) => r.id !== id)
+    })
+  }
+  async rotateApiKey(hospitalId: string) {
+    const key = 'fdk_demo_' + token()
+    this.mutate((db) => {
+      const h = db.hospitals.find((x) => x.id === hospitalId) as Hospital & { api_key?: string }
+      if (h) h.api_key = key
+    })
+    return key
+  }
+  async hasApiKey(hospitalId: string) {
+    const h = this.load().hospitals.find((x) => x.id === hospitalId) as (Hospital & { api_key?: string }) | undefined
+    return !!h?.api_key
+  }
+
   async listTemplates(hospitalId: string) {
     return this.load().templates.filter((t) => t.hospital_id === hospitalId)
   }
@@ -287,10 +343,9 @@ export class DemoApi implements DataApi {
         expires_at: new Date(now.getTime() + 86400000).toISOString(),
         steps: [],
       }
-      this.applySteps(
-        v,
-        input.serviceIds.map((sid, i) => ({ id: uid(), position: i + 1, service_id: sid, status: 'pending', note: null })),
-      )
+      let steps: Visit['steps'] = input.serviceIds.map((sid, i) => ({ id: uid(), position: i + 1, service_id: sid, status: 'pending', note: null }))
+      if (input.firstPlaceId) steps = this.startStep(db, steps, steps[0].id, input.firstPlaceId)
+      this.applySteps(v, steps, db)
       db.visits.unshift(v)
       return { id: v.id, token: v.token }
     })
@@ -307,11 +362,17 @@ export class DemoApi implements DataApi {
   async getVisit(id: string) {
     return this.load().visits.find((v) => v.id === id) ?? null
   }
-  async setStepStatus(stepId: string, status: Parameters<DataApi['setStepStatus']>[1]) {
+  async setStepStatus(stepId: string, status: Parameters<DataApi['setStepStatus']>[1], placeId?: string | null) {
     this.mutate((db) => {
       const v = db.visits.find((x) => x.steps.some((s) => s.id === stepId))
       if (!v) throw new Error('Không tìm thấy bước')
-      this.applySteps(v, setStepStatus(v.steps, stepId, status))
+      let steps: Visit['steps']
+      if (status === 'current') {
+        steps = this.startStep(db, setStepStatus(v.steps, stepId, 'pending').map((s) => (s.id === stepId ? { ...s, place_id: null } : s)), stepId, placeId ?? null)
+      } else {
+        steps = setStepStatus(v.steps, stepId, status).map((s) => (s.id === stepId && status === 'pending' ? { ...s, place_id: null } : s))
+      }
+      this.applySteps(v, steps, db)
     })
   }
   async addVisitStep(visitId: string, serviceId: string) {
@@ -319,7 +380,7 @@ export class DemoApi implements DataApi {
       const v = db.visits.find((x) => x.id === visitId)
       if (!v) throw new Error('Không tìm thấy lượt khám')
       const pos = Math.max(0, ...v.steps.map((s) => s.position)) + 1
-      this.applySteps(v, [...v.steps, { id: uid(), position: pos, service_id: serviceId, status: 'pending', note: null }])
+      this.applySteps(v, [...v.steps, { id: uid(), position: pos, service_id: serviceId, status: 'pending', note: null }], db)
     })
   }
   async setVisitStatus(visitId: string, status: Parameters<DataApi['setVisitStatus']>[1]) {
