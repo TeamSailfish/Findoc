@@ -27,7 +27,7 @@ export default function Templates() {
 
   return (
     <div>
-      <div className="row between">
+      <div className="page-head">
         <h1>Luồng khám mẫu</h1>
         <button type="button" className="btn primary" onClick={() => setDraft({ hospital_id: hospital.id, name: '', description: null, service_ids: [] })}>
           + Thêm luồng

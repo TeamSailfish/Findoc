@@ -89,7 +89,7 @@ export function HisSettings({ hospital, services, onSaved }: { hospital: Hospita
         <textarea value={sample} onChange={(e) => setSample(e.target.value)} style={{ minHeight: 120, fontFamily: 'ui-monospace, monospace', fontSize: '.85rem' }} />
       </label>
       {preview && (
-        <div className="card flat" style={{ background: '#f3f4f6' }}>
+        <div className="card flat">
           <p className="small" style={{ marginTop: 0 }}>
             Số phiếu: <b>{preview.o.ticketNo ?? '—'}</b> · Mã BN: <b>{preview.o.patientCode ?? '—'}</b> · Họ tên: <b>{preview.o.patientName ?? '—'}</b>
           </p>

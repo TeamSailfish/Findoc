@@ -24,8 +24,8 @@ export default function Directions() {
     <div className="patient">
       <div className="hero">
         <div className="narrow" style={{ padding: 0 }}>
-          <Link to={`/h/${slug}${from ? `?tai=${from}` : ''}`} style={{ color: '#fff' }}>← Tìm nơi khác</Link>
-          <h1 style={{ marginTop: 8 }}>Đường đến {dest ? placeLabel(dest) : '…'}</h1>
+          <Link to={`/h/${slug}${from ? `?tai=${from}` : ''}`}>← Tìm nơi khác</Link>
+          <h1 style={{ marginTop: 10 }}>Đường đến {dest ? placeLabel(dest) : '…'}</h1>
           <p>{data.hospital.name}</p>
         </div>
       </div>

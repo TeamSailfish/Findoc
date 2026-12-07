@@ -58,7 +58,7 @@ export default function NewVisit() {
 
   return (
     <form onSubmit={submit}>
-      <div className="row between">
+      <div className="page-head">
         <h1>Tạo lượt khám</h1>
         <Link to="..">← Danh sách</Link>
       </div>

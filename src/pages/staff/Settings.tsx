@@ -38,7 +38,7 @@ export default function Settings() {
 
   return (
     <div>
-      <h1>Cài đặt</h1>
+      <div className="page-head"><h1>Cài đặt</h1></div>
       <form className="card" onSubmit={saveInfo}>
         <h3>Thông tin bệnh viện</h3>
         <ErrorBox error={info.error} />

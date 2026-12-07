@@ -153,3 +153,62 @@ export function appUrl(path: string): string {
 export function formatTime(iso: string) {
   return new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })
 }
+
+const NAV_ICONS: Record<string, ReactNode> = {
+  visits: (
+    <>
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3" />
+    </>
+  ),
+  places: (
+    <>
+      <path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z" />
+      <circle cx="12" cy="9" r="2.5" />
+    </>
+  ),
+  paths: <path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h5a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5" />,
+  services: (
+    <>
+      <path d="M9 3h6v4H9zM5 5h4M15 5h4v16H5V5" />
+      <path d="M9 12h6M9 16h4" />
+    </>
+  ),
+  templates: <path d="M4 6h16M4 12h10M4 18h6M17 15l3 3-3 3" />,
+  qr: (
+    <>
+      <rect x="4" y="4" width="6" height="6" rx="1" />
+      <rect x="14" y="4" width="6" height="6" rx="1" />
+      <rect x="4" y="14" width="6" height="6" rx="1" />
+      <path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
+    </>
+  ),
+  switch: <path d="M7 7h12l-3-3M17 17H5l3 3" />,
+  logout: <path d="M10 17l-5-5 5-5M5 12h11M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />,
+}
+
+export function NavIcon({ name, size = 22 }: { name: keyof typeof NAV_ICONS | string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {NAV_ICONS[name]}
+    </svg>
+  )
+}
+
+/** Logo Findoc: ghim vị trí + dấu thập */
+export function Logo({ size = 40 }: { size?: number }) {
+  return (
+    <span className="logo" style={{ width: size, height: size }} aria-hidden="true">
+      <svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none">
+        <path d="M12 22s-7.5-6.6-7.5-12.5a7.5 7.5 0 0 1 15 0C19.5 15.4 12 22 12 22z" fill="currentColor" />
+        <path d="M11 6h2v2.5h2.5v2H13V13h-2v-2.5H8.5v-2H11z" fill="#fff" />
+      </svg>
+    </span>
+  )
+}

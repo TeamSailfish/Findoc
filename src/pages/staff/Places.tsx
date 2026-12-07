@@ -51,7 +51,7 @@ export default function Places() {
 
   return (
     <div>
-      <div className="row between">
+      <div className="page-head">
         <h1>Điểm & phòng</h1>
         <button type="button" className="btn primary" onClick={() => setDraft(empty())}>+ Thêm điểm</button>
       </div>

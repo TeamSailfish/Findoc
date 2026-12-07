@@ -40,7 +40,7 @@ export default function Services() {
 
   return (
     <div>
-      <div className="row between">
+      <div className="page-head">
         <h1>Dịch vụ</h1>
         <button
           type="button"
@@ -94,7 +94,7 @@ export default function Services() {
               <input type="number" value={draft.sort_order} onChange={(e) => set('sort_order', Number(e.target.value) || 0)} />
             </label>
           </div>
-          <fieldset className="card flat" style={{ background: 'var(--brand-soft)' }}>
+          <fieldset className="card flat">
             <legend><b>Phòng</b></legend>
             <p className="small muted" style={{ marginTop: 0 }}>Nếu nhiều phòng cùng làm dịch vụ này, chọn thêm ở đây. Findoc sẽ đưa người bệnh đến phòng vắng nhất.</p>
             <div className="grid2" style={{ gap: 4 }}>
@@ -114,7 +114,7 @@ export default function Services() {
                 ))}
             </div>
           </fieldset>
-          <fieldset className="card flat" style={{ background: '#f3f4f6' }}>
+          <fieldset className="card flat">
             <legend><b>Để sắp thứ tự khám</b></legend>
             <div className="grid2">
               <label className="field">
@@ -131,7 +131,7 @@ export default function Services() {
               Cần nhịn ăn (sẽ được xếp làm sớm trong nhóm xét nghiệm / chẩn đoán hình ảnh)
             </label>
           </fieldset>
-          <fieldset className="card flat" style={{ background: '#f3f4f6' }}>
+          <fieldset className="card flat">
             <legend><b>Ánh xạ HIS</b></legend>
             <p className="small muted" style={{ marginTop: 0 }}>
               Để Findoc đọc được phiếu chỉ định / dữ liệu từ HIS của bệnh viện. Mỗi dòng một mã hoặc một tên.
@@ -186,7 +186,7 @@ export default function Services() {
                     </td>
                     <td className="small">{s.his_codes.length ? s.his_codes.join(', ') : <span className="badge active">Chưa có</span>}</td>
                     <td className="small">
-                      {s.needs_fasting && <div>🍽 Nhịn ăn</div>}
+                      {s.needs_fasting && <div>Nhịn ăn</div>}
                       <div>~{s.avg_minutes} ph/người</div>
                       {s.result_minutes > 0 && <div>KQ sau {s.result_minutes} ph</div>}
                     </td>

@@ -62,7 +62,7 @@ export default function Visits() {
 
   return (
     <div>
-      <div className="row between" style={{ marginBottom: 12 }}>
+      <div className="page-head">
         <h1 style={{ margin: 0 }}>Lượt khám</h1>
         <div className="row">
           {role === 'admin' && (
@@ -72,7 +72,7 @@ export default function Visits() {
               disabled={!data?.length}
               onClick={() => downloadText(`findoc-luot-kham-${from}_${to}.csv`, visitsToCsv(list, map.services))}
             >
-              ⬇ Xuất CSV (Excel)
+              Xuất CSV (Excel)
             </button>
           )}
           <Link className="btn primary" to="moi">+ Tạo lượt khám</Link>

@@ -1,8 +1,9 @@
 import { createContext, useContext } from 'react'
 import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
-import { api } from '../../data'
-import { ErrorBox, Loading, useLoad } from '../../components/common'
+import { api, isDemo } from '../../data'
+import { ErrorBox, Loading, Logo, NavIcon, useLoad } from '../../components/common'
 import { StaffTopbar } from './StaffTopbar'
+import { useAuth } from '../../auth'
 import type { Hospital, HospitalMap, Role } from '../../lib/types'
 
 interface HospitalCtx {
@@ -23,6 +24,7 @@ export function useHospital() {
 
 export default function HospitalLayout() {
   const { hid = '' } = useParams()
+  const { user } = useAuth()
   const info = useLoad(async () => {
     const list = await api.myHospitals()
     return list.find((m) => m.hospital.id === hid) ?? null
@@ -42,14 +44,14 @@ export default function HospitalLayout() {
 
   const { hospital, role } = info.data
   const isAdmin = role === 'admin'
-  const tabs: [string, string, boolean][] = [
-    ['', 'Lượt khám', true],
-    ['diem', 'Điểm & phòng', isAdmin],
-    ['duong-di', 'Đường đi', isAdmin],
-    ['dich-vu', 'Dịch vụ', isAdmin],
-    ['luong-kham', 'Luồng khám mẫu', isAdmin],
-    ['ma-qr', 'In mã QR', true],
-    ['cai-dat', 'Cài đặt', isAdmin],
+  const tabs: [string, string, string, boolean][] = [
+    ['', 'Lượt khám', 'visits', true],
+    ['diem', 'Điểm & phòng', 'places', isAdmin],
+    ['duong-di', 'Đường đi', 'paths', isAdmin],
+    ['dich-vu', 'Dịch vụ', 'services', isAdmin],
+    ['luong-kham', 'Luồng khám', 'templates', isAdmin],
+    ['ma-qr', 'Mã QR', 'qr', true],
+    ['cai-dat', 'Cài đặt', 'settings', isAdmin],
   ]
 
   return (
@@ -62,19 +64,37 @@ export default function HospitalLayout() {
         reloadHospital: () => info.reload(true),
       }}
     >
-      <StaffTopbar title={hospital.name} />
-      <nav className="tabs no-print">
-        {tabs
-          .filter(([, , show]) => show)
-          .map(([path, label]) => (
-            <NavLink key={path} to={`/app/${hid}${path ? '/' + path : ''}`} end={path === ''}>
-              {label}
-            </NavLink>
-          ))}
-        <Link to="/app?tatca=1">Đổi bệnh viện</Link>
-      </nav>
-      <div className="container">
-        <Outlet />
+      <div className="app-shell">
+        <nav className="rail no-print" aria-label="Điều hướng">
+          <Link to={`/app/${hid}`} title="Findoc">
+            <Logo />
+          </Link>
+          {tabs
+            .filter(([, , , show]) => show)
+            .map(([path, label, icon]) => (
+              <NavLink key={path} to={`/app/${hid}${path ? '/' + path : ''}`} end={path === ''} className={({ isActive }) => `rail-item${isActive ? ' active' : ''}`}>
+                <span className="ic"><NavIcon name={icon} /></span>
+                {label}
+              </NavLink>
+            ))}
+          <div className="rail-foot">
+            <Link to="/app?tatca=1" className="rail-item" title="Đổi bệnh viện">
+              <span className="ic"><NavIcon name="switch" /></span>
+              Đổi BV
+            </Link>
+            <button type="button" className="rail-item" onClick={() => void api.signOut()} title={user?.email}>
+              <span className="ic"><NavIcon name="logout" /></span>
+              Đăng xuất
+            </button>
+          </div>
+        </nav>
+        <main className="app-main">
+          <p className="hospital-name" style={{ marginTop: 6 }}>
+            {hospital.name}
+            {isDemo && <span className="badge" style={{ marginLeft: 8 }}>DEMO</span>}
+          </p>
+          <Outlet />
+        </main>
       </div>
     </Ctx.Provider>
   )

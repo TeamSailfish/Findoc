@@ -83,10 +83,10 @@ export function OrderIntake({ services, config, isAdmin, onResult, onMappingSave
       <div className="scan-tabs">
         {(
           [
-            ['camera', '📷 Quét mã QR / mã vạch'],
-            ['photo', '🖼 Chụp phiếu (đọc chữ)'],
-            ['xml', '📄 File XML từ HIS'],
-            ['paste', '⌨️ Dán nội dung'],
+            ['camera', 'Quét mã QR / mã vạch'],
+            ['photo', 'Chụp phiếu (đọc chữ)'],
+            ['xml', 'File XML từ HIS'],
+            ['paste', 'Dán nội dung'],
           ] as [Mode, string][]
         ).map(([m, label]) => (
           <button key={m} type="button" className={`btn small ${mode === m ? 'primary' : ''}`} onClick={() => setMode(m)}>

@@ -71,7 +71,7 @@ export default function Paths() {
 
   return (
     <div>
-      <div className="row between">
+      <div className="page-head">
         <h1>Đường đi</h1>
         <button type="button" className="btn primary" onClick={() => setDraft(empty())} disabled={map.places.length < 2}>
           + Nối hai điểm
@@ -112,7 +112,7 @@ export default function Paths() {
           </div>
 
           <div className="grid2">
-            <fieldset className="card flat" style={{ background: 'var(--brand-soft)' }}>
+            <fieldset className="card flat">
               <legend><b>Chiều đi: {draft.from_place_id ? pName(draft.from_place_id) : 'A'} → {draft.to_place_id ? pName(draft.to_place_id) : 'B'}</b></legend>
               <label className="field">
                 <span>Chỉ dẫn *</span>
@@ -127,7 +127,7 @@ export default function Paths() {
               <span className="small"><b>Ảnh</b></span>
               <PhotoInput hospitalId={hospital.id} value={draft.photo_url} onChange={(v) => set('photo_url', v)} />
             </fieldset>
-            <fieldset className="card flat" style={{ background: '#f3f4f6' }}>
+            <fieldset className="card flat">
               <legend><b>Chiều về: B → A</b> <span className="muted small">(để trống nếu đường một chiều)</span></legend>
               <label className="field">
                 <span>Chỉ dẫn chiều về</span>
@@ -175,14 +175,14 @@ export default function Paths() {
                   <td>
                     <span className="row" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
                       <DirectionIcon icon={e.icon} size={20} /> <span className="small">{e.instruction}</span>
-                      {e.photo_url && '📷'}
+                      {e.photo_url && <span className="chip">ảnh</span>}
                     </span>
                   </td>
                   <td>
                     {e.reverse_instruction ? (
                       <span className="row" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
                         <DirectionIcon icon={e.reverse_icon} size={20} /> <span className="small">{e.reverse_instruction}</span>
-                        {e.reverse_photo_url && '📷'}
+                        {e.reverse_photo_url && <span className="chip">ảnh</span>}
                       </span>
                     ) : (
                       <span className="muted small">Một chiều</span>

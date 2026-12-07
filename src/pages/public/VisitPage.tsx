@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../../data'
-import { DirectionIcon, ErrorBox, Loading, SpeakButton, useAction, useLoad } from '../../components/common'
+import { DirectionIcon, ErrorBox, Loading, PinIcon, SpeakButton, useAction, useLoad } from '../../components/common'
 import { RouteView } from '../../components/RouteView'
 import { defaultStart, findRoute, placeLabel } from '../../lib/route'
 import { estimateWait, explainStep, planNext } from '../../lib/optimize'
@@ -99,16 +99,16 @@ export default function VisitPage() {
 
   return (
     <div className="patient">
-      <div className="hero" style={{ paddingBottom: 18 }}>
+      <div className="hero">
         <div className="narrow" style={{ padding: 0 }}>
-          <p className="small">{hospital?.name}</p>
+          <p className="hospital-name">{hospital?.name}</p>
           <h1>{visit.display_name ? `Xin chào ${visit.display_name}` : 'Lộ trình khám của bạn'}</h1>
           <p>
             {visit.ticket_no && <>Phiếu <b>{visit.ticket_no}</b> · </>}
             Đã xong {doneCount}/{steps.length} bước
           </p>
-          <div style={{ height: 8, background: 'rgba(255,255,255,.3)', borderRadius: 99, marginTop: 10 }}>
-            <div style={{ height: 8, width: `${(doneCount / Math.max(1, steps.length)) * 100}%`, background: '#fff', borderRadius: 99 }} />
+          <div className="progress" role="progressbar" aria-valuenow={doneCount} aria-valuemin={0} aria-valuemax={steps.length}>
+            <div style={{ width: `${(doneCount / Math.max(1, steps.length)) * 100}%` }} />
           </div>
         </div>
       </div>
@@ -121,7 +121,7 @@ export default function VisitPage() {
 
         {visit.status === 'completed' && (
           <div className="card" style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 48 }}>🎉</div>
+            <div className="feature" style={{ display: 'flex', justifyContent: 'center' }}><span className="ic" style={{ width: 56, height: 56, borderRadius: 16, background: 'var(--ok-soft)', color: 'var(--ok)', fontSize: 28 }}>✓</span></div>
             <h2>Bạn đã hoàn tất lượt khám</h2>
             <p className="muted">Chúc bạn mau khoẻ. Nếu bác sĩ hẹn tái khám, nhớ mang theo phiếu hẹn và thẻ BHYT.</p>
           </div>
@@ -136,7 +136,7 @@ export default function VisitPage() {
             <h2 style={{ margin: '6px 0 0' }}>{currentSvc.name}</h2>
             {currentPlace && (
               <div className="where">
-                📍 {currentPlace.code ? `Phòng ${currentPlace.code}` : currentPlace.name}
+                <span style={{ color: 'var(--primary)', verticalAlign: '-3px', marginRight: 6 }}><PinIcon size={26} /></span>{currentPlace.code ? `Phòng ${currentPlace.code}` : currentPlace.name}
                 <small>{[currentPlace.code ? currentPlace.name : null, currentPlace.floor ? `Tầng ${currentPlace.floor}` : null, currentPlace.building].filter(Boolean).join(' · ')}</small>
               </div>
             )}
@@ -144,7 +144,7 @@ export default function VisitPage() {
               <span className={`chip ${wait >= 30 ? 'busy' : 'ok'}`}>{wait === 0 ? 'Gần như không phải chờ' : `Chờ khoảng ${wait} phút`}</span>
             )}
 
-            {currentSvc.preparation && <div className="prep">⚠️ {currentSvc.preparation}</div>}
+            {currentSvc.preparation && <div className="prep"><b>Lưu ý:</b> {currentSvc.preparation}</div>}
 
             {reasons.length > 0 && (
               <ul className="why" aria-label="Vì sao làm bước này">

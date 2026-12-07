@@ -55,7 +55,7 @@ export default function HospitalHome() {
       <div className="hero">
         <div className="narrow" style={{ padding: 0 }}>
           <h1>{hospital.name}</h1>
-          {here ? <p>📍 Bạn đang ở: <b>{placeLabel(here)}</b></p> : <p>Bạn muốn đến đâu? Gõ tên phòng hoặc dịch vụ.</p>}
+          {here ? <p>Bạn đang ở: <b>{placeLabel(here)}</b></p> : <p>Bạn muốn đến đâu? Gõ tên phòng hoặc dịch vụ.</p>}
         </div>
       </div>
       <div className="narrow">
@@ -65,14 +65,14 @@ export default function HospitalHome() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           aria-label="Tìm phòng hoặc dịch vụ"
-          style={{ fontSize: '1.15rem', minHeight: 56, marginBottom: 14 }}
+          style={{ fontSize: '1.1rem', minHeight: 56, marginBottom: 14, borderRadius: 999, paddingLeft: 22, boxShadow: 'var(--shadow)' }}
           autoFocus
         />
         <ul className="search-results">
           {results.map((r) => (
             <li key={r.key}>
               <Link to={link(r.placeId)}>
-                <span style={{ color: 'var(--brand)' }}><PinIcon size={28} /></span>
+                <span style={{ color: 'var(--primary)' }}><PinIcon size={28} /></span>
                 <span>
                   <b>{r.title}</b>
                   <br />

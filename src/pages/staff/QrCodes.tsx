@@ -25,7 +25,7 @@ export default function QrCodes() {
   return (
     <div>
       <div className="no-print">
-        <h1>In mã QR</h1>
+        <div className="page-head" style={{ marginTop: 0 }}><h1>In mã QR</h1></div>
         <p className="muted">
           Dán mã QR ở sảnh, cửa thang máy, ngã rẽ hành lang. Bệnh nhân quét là biết mình đang đứng ở đâu và tìm được đường đến nơi cần đến.
           Chọn các điểm cần in rồi bấm In.
@@ -35,7 +35,7 @@ export default function QrCodes() {
             <button type="button" className="btn small" onClick={() => setSelected(new Set(map.places.map((p) => p.id)))}>Chọn tất cả</button>
             <button type="button" className="btn small" onClick={() => setSelected(new Set())}>Bỏ chọn</button>
             <span className="grow" />
-            <button type="button" className="btn primary" onClick={() => window.print()}>🖨 In {selected.size + 1} mã</button>
+            <button type="button" className="btn primary" onClick={() => window.print()}>In {selected.size + 1} mã</button>
           </div>
           <div className="grid2" style={{ gap: 4 }}>
             {sorted.map((p) => (

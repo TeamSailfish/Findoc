@@ -65,7 +65,7 @@ export default function VisitDetail() {
           <p style={{ fontWeight: 700, margin: '6px 0' }}>Quét mã để xem các bước khám và đường đi</p>
           <p className="small muted" style={{ wordBreak: 'break-all' }}>{url}</p>
           <div className="row no-print" style={{ justifyContent: 'center' }}>
-            <button type="button" className="btn primary" onClick={() => window.print()}>🖨 In phiếu</button>
+            <button type="button" className="btn primary" onClick={() => window.print()}>In phiếu</button>
             <a className="btn" href={url} target="_blank" rel="noreferrer">Mở như bệnh nhân</a>
           </div>
         </div>
