@@ -7,6 +7,43 @@ Checklist khám bằng QR thì nhiều bệnh viện lớn đã có. Findoc đi 
 - **Tránh phòng đông**: một dịch vụ có nhiều phòng cùng làm thì đưa người bệnh sang phòng vắng nhất, tính lại sau mỗi bước.
 - **Gắn vào HIS sẵn có** thay vì làm lại: đọc chỉ định từ file XML chuẩn Bộ Y tế, API, mã QR, mã vạch hoặc ảnh chụp phiếu. Lễ tân không phải nhập tay.
 
+## Giao diện
+
+Phong cách theo concept Sailfish (Figma), bản tinh giản: nền xanh nhạt, thẻ trắng bo mềm, một màu chủ đạo. Xanh lá / đỏ / vàng chỉ dùng để báo trạng thái (đã xong, phòng đông, lưu ý).
+
+> **Demo trực tuyến:** _(dán link Vercel vào đây)_ · Người bệnh: `/v/demo` · Tìm phòng: `/h/demo?tai=lobby` · Bệnh viện: `/app` (đăng nhập bằng email bất kỳ)
+
+### Người bệnh (điện thoại, không cần cài app)
+
+| Việc cần làm bây giờ | Xong bước → tự tính bước kế | Chỉ đường từng chặng | Quét QR tại chỗ để tìm phòng |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/nguoi-benh-viec-can-lam.png" width="200" alt="Màn hình việc cần làm bây giờ"> | <img src="docs/screenshots/nguoi-benh-buoc-tiep-theo.png" width="200" alt="Bước tiếp theo kèm lý do"> | <img src="docs/screenshots/chi-duong.png" width="200" alt="Chỉ đường từng chặng"> | <img src="docs/screenshots/tim-phong.png" width="200" alt="Tìm phòng"> |
+| Phòng nào, chờ bao lâu, lưu ý, vì sao làm bước này | Theo quy tắc của bệnh viện và độ đông từng phòng | Mũi tên to, giọng đọc, chế độ xe lăn | Gõ không dấu vẫn tìm được |
+
+### Bệnh viện
+
+**Trang chủ và đăng nhập**
+
+<img src="docs/screenshots/trang-chu.png" width="49%" alt="Trang chủ"> <img src="docs/screenshots/dang-nhap.png" width="49%" alt="Đăng nhập">
+
+**Lượt khám trong ngày và độ đông các phòng**: thanh điều hướng dọc bên trái, xuất Excel.
+
+<img src="docs/screenshots/quan-tri-luot-kham.png" width="100%" alt="Danh sách lượt khám">
+
+**Đọc phiếu chỉ định** (XML chuẩn Bộ Y tế, mã QR / mã vạch, ảnh chụp, dán chữ) rồi **xem thứ tự khám Findoc đề xuất** kèm lý do.
+
+<img src="docs/screenshots/doc-phieu-chi-dinh.png" width="100%" alt="Đọc phiếu chỉ định">
+
+<img src="docs/screenshots/tao-luot-kham-thu-tu-toi-uu.png" width="100%" alt="Tạo lượt khám với thứ tự tối ưu">
+
+**Kết nối HIS**: cấu hình cách đọc phiếu riêng cho từng bệnh viện, thử ngay với phiếu mẫu, và tạo khoá API cho đơn vị HIS.
+
+<img src="docs/screenshots/ket-noi-his.png" width="100%" alt="Cài đặt kết nối HIS">
+
+**Trên điện thoại**: thanh điều hướng chuyển thành thanh ngang ở trên cùng.
+
+<img src="docs/screenshots/quan-tri-dien-thoai.png" width="220" alt="Trang quản trị trên điện thoại">
+
 ## Tính năng MVP
 
 **Bệnh nhân (không cần đăng nhập)**
@@ -90,10 +127,12 @@ src/
   data/        api.ts (interface), demoApi.ts, supabaseApi.ts, demoSeed.ts
   lib/         route.ts (tìm đường), optimize.ts (sắp thứ tự, chọn phòng), his.ts (đọc phiếu, XML, so khớp),
                visitLogic.ts, csv.ts, types.ts
-  components/  RouteView (chỉ đường), OrderIntake (đọc phiếu), HisSettings, ServiceListEditor, common
+  components/  RouteView (chỉ đường), OrderIntake (đọc phiếu), HisSettings, SplitIntro, ServiceListEditor, common
+  index.css    toàn bộ giao diện (biến màu, thẻ, nút, thanh điều hướng)
   pages/public bệnh nhân: VisitPage, HospitalHome, Directions
   pages/staff  nhân viên/quản trị
 supabase/migrations  schema + RLS + RPC
+docs/screenshots     ảnh giao diện dùng trong README
 ```
 
 ## Hướng tiếp theo
